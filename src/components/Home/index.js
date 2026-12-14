@@ -2,12 +2,14 @@ import Banner from './Banner';
 import MainView from './MainView';
 import React from 'react';
 import Tags from './Tags';
+import TopArticles from './TopArticles';
 import agent from '../../agent';
 import { connect } from 'react-redux';
 import {
   HOME_PAGE_LOADED,
   HOME_PAGE_UNLOADED,
-  APPLY_TAG_FILTER
+  APPLY_TAG_FILTER,
+  TOP_ARTICLES_LOADED
 } from '../../constants/actionTypes';
 
 const Promise = global.Promise;
@@ -23,6 +25,8 @@ const mapDispatchToProps = dispatch => ({
     dispatch({ type: APPLY_TAG_FILTER, tag, pager, payload }),
   onLoad: (tab, pager, payload) =>
     dispatch({ type: HOME_PAGE_LOADED, tab, pager, payload }),
+  onLoadTop: payload =>
+    dispatch({ type: TOP_ARTICLES_LOADED, payload }),
   onUnload: () =>
     dispatch({  type: HOME_PAGE_UNLOADED })
 });
@@ -35,6 +39,8 @@ class Home extends React.Component {
       agent.Articles.all;
 
     this.props.onLoad(tab, articlesPromise, Promise.all([agent.Tags.getAll(), articlesPromise()]));
+    // Loaded independently so a slow or failing top request never blocks feed/tags.
+    this.props.onLoadTop(agent.Articles.top());
   }
 
   componentWillUnmount() {
@@ -59,6 +65,12 @@ class Home extends React.Component {
                 <Tags
                   tags={this.props.tags}
                   onClickTag={this.props.onClickTag} />
+
+                <p style={{ marginTop: '1.5rem' }}>Top Articles</p>
+
+                <TopArticles
+                  articles={this.props.topArticles}
+                  error={this.props.topArticlesError} />
 
               </div>
             </div>

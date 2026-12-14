@@ -41,6 +41,15 @@ const Tags = {
   getAll: () => requests.get('/tags')
 };
 
+// A-9: promiseMiddleware reads error.response.body on rejection, so network
+// errors (no response) are normalized to always carry response.body.errors.
+export const normalizeTopError = err =>
+  Promise.reject(
+    err && err.response && err.response.body
+      ? err
+      : { response: { body: { errors: { network: ['unavailable'] } } } }
+  );
+
 const limit = (count, p) => `limit=${count}&offset=${p ? p * count : 0}`;
 const omitSlug = article => Object.assign({}, article, { slug: undefined })
 const Articles = {
@@ -65,7 +74,9 @@ const Articles = {
   update: article =>
     requests.put(`/articles/${article.slug}`, { article: omitSlug(article) }),
   create: article =>
-    requests.post('/articles', { article })
+    requests.post('/articles', { article }),
+  top: () =>
+    requests.get('/articles/top').catch(normalizeTopError)
 };
 
 const Comments = {
